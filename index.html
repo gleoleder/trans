@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlotaExpress - Sistema de Facturación</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0e17; --bg-secondary: #111827; --bg-card: #1a2234; --bg-input: #0d1321;
+            --accent-primary: #10b981; --accent-secondary: #3b82f6; --accent-warning: #f59e0b; --accent-error: #ef4444;
+            --text-primary: #f8fafc; --text-secondary: #94a3b8; --text-muted: #64748b;
+            --border-color: #2d3a52; --shadow-glow: 0 0 40px rgba(16, 185, 129, 0.15);
+            --font-main: 'Plus Jakarta Sans', sans-serif; --font-mono: 'JetBrains Mono', monospace;
+            --space-xs: 0.25rem; --space-sm: 0.5rem; --space-md: 1rem; --space-lg: 1.5rem; --space-xl: 2rem;
+            --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-main); background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; line-height: 1.6; }
+        body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at top left, rgba(16,185,129,0.08) 0%, transparent 50%), radial-gradient(ellipse at bottom right, rgba(59,130,246,0.06) 0%, transparent 50%); z-index: -1; }
+
+        /* LOGIN SCREEN */
+        .login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: var(--space-xl); }
+        .login-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: var(--space-xl) 3rem; text-align: center; max-width: 400px; width: 100%; }
+        .login-logo { font-size: 4rem; margin-bottom: var(--space-md); }
+        .login-title { font-size: 1.8rem; font-weight: 700; margin-bottom: var(--space-xs); background: linear-gradient(135deg, var(--text-primary), var(--accent-primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .login-subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: var(--space-xl); }
+        .login-btn { width: 100%; padding: var(--space-md) var(--space-lg); background: white; color: #333; border: none; border-radius: var(--radius-md); font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: var(--space-sm); transition: all 0.3s; }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255,255,255,0.2); }
+        .login-btn img { width: 24px; height: 24px; }
+        .login-status { margin-top: var(--space-lg); font-size: 0.85rem; color: var(--text-secondary); }
+        .login-dev { margin-top: var(--space-xl); font-size: 0.75rem; color: var(--text-muted); }
+
+        /* HEADER */
+        .header { background: rgba(17,24,39,0.95); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border-color); padding: var(--space-md) var(--space-xl); position: sticky; top: 0; z-index: 100; }
+        .header-content { max-width: 1600px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); }
+        .logo { display: flex; align-items: center; gap: var(--space-md); }
+        .logo-icon { width: 46px; height: 46px; background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .logo-text h1 { font-size: 1.4rem; font-weight: 700; background: linear-gradient(135deg, var(--text-primary), var(--accent-primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo-text span { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; display: block; }
+        .header-info { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
+        .user-info { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); background: var(--bg-card); border-radius: var(--radius-md); font-size: 0.85rem; }
+        .user-info img { width: 28px; height: 28px; border-radius: 50%; }
+        .status-badge { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); background: var(--bg-card); border-radius: var(--radius-md); font-size: 0.8rem; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-primary); animation: pulse 2s infinite; }
+        .status-dot.offline { background: var(--accent-error); animation: none; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .datetime { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); }
+        .btn-logout { padding: var(--space-sm) var(--space-md); background: var(--accent-error); color: white; border: none; border-radius: var(--radius-md); font-size: 0.8rem; cursor: pointer; }
+        .btn-logout:hover { background: #dc2626; }
+
+        /* MAIN */
+        .main-container { max-width: 1600px; margin: 0 auto; padding: var(--space-xl); display: grid; grid-template-columns: 1fr 380px; gap: var(--space-xl); }
+        @media (max-width: 1200px) { .main-container { grid-template-columns: 1fr; } }
+        .app-container { display: none; }
+        .app-container.show { display: block; }
+
+        /* CARDS */
+        .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: var(--space-lg); margin-bottom: var(--space-lg); transition: all 0.3s ease; }
+        .card:hover { border-color: rgba(16,185,129,0.3); box-shadow: var(--shadow-glow); }
+        .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-lg); padding-bottom: var(--space-md); border-bottom: 1px solid var(--border-color); }
+        .card-title { display: flex; align-items: center; gap: var(--space-sm); font-size: 1rem; font-weight: 600; }
+        .card-title-icon { width: 30px; height: 30px; background: rgba(16,185,129,0.15); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+
+        /* FORMS */
+        .form-group { margin-bottom: var(--space-md); }
+        .form-label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); margin-bottom: var(--space-xs); text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-input { width: 100%; padding: var(--space-sm) var(--space-md); background: var(--bg-input); border: 2px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-primary); font-family: var(--font-main); font-size: 0.95rem; transition: all 0.2s ease; }
+        .form-input:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.1); }
+        .form-input::placeholder { color: var(--text-muted); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+        .input-group { display: flex; gap: var(--space-sm); }
+        .input-group .form-input { flex: 1; }
+
+        /* BUTTONS */
+        .btn { padding: var(--space-sm) var(--space-md); font-family: var(--font-main); font-size: 0.9rem; font-weight: 600; border: none; border-radius: var(--radius-md); cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); }
+        .btn-icon { padding: var(--space-sm); background: var(--accent-secondary); color: white; min-width: 40px; }
+        .btn-icon:hover { background: #2563eb; transform: translateY(-2px); }
+        .btn-primary { width: 100%; background: linear-gradient(135deg, var(--accent-primary), #059669); color: white; box-shadow: 0 4px 15px rgba(16,185,129,0.4); font-size: 1rem; padding: var(--space-md); }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(16,185,129,0.5); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-secondary { width: 100%; background: var(--bg-input); color: var(--text-primary); border: 2px solid var(--border-color); margin-top: var(--space-sm); }
+        .btn-secondary:hover { border-color: var(--accent-primary); }
+
+        /* TRIPS */
+        .trip-list { max-height: 260px; overflow-y: auto; }
+        .trip-list::-webkit-scrollbar { width: 5px; }
+        .trip-list::-webkit-scrollbar-track { background: var(--bg-input); border-radius: 3px; }
+        .trip-list::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        .trip-card { padding: var(--space-md); background: var(--bg-input); border: 2px solid var(--border-color); border-radius: var(--radius-md); margin-bottom: var(--space-sm); cursor: pointer; transition: all 0.2s ease; }
+        .trip-card:hover { border-color: var(--accent-primary); transform: translateX(4px); }
+        .trip-card.selected { border-color: var(--accent-primary); background: rgba(16,185,129,0.1); }
+        .trip-route { display: flex; align-items: center; gap: var(--space-sm); font-weight: 600; margin-bottom: var(--space-sm); font-size: 0.95rem; }
+        .trip-arrow { color: var(--accent-primary); }
+        .trip-details { display: flex; flex-wrap: wrap; gap: var(--space-sm); font-size: 0.75rem; color: var(--text-secondary); }
+        .trip-detail { display: flex; align-items: center; gap: 3px; }
+        .trip-price { margin-left: auto; font-family: var(--font-mono); font-weight: 700; color: var(--accent-primary); font-size: 0.95rem; }
+        .trip-crew { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px dashed var(--border-color); font-size: 0.7rem; color: var(--text-muted); }
+
+        /* SEATS */
+        .seat-legend { display: flex; gap: var(--space-lg); margin-bottom: var(--space-md); flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: var(--space-sm); font-size: 0.7rem; color: var(--text-muted); }
+        .legend-dot { width: 16px; height: 16px; border-radius: 4px; }
+        .legend-dot.available { background: var(--bg-card); border: 2px solid var(--border-color); }
+        .legend-dot.selected { background: var(--accent-primary); }
+        .legend-dot.occupied { background: var(--accent-error); opacity: 0.5; }
+        .bus-container { background: var(--bg-input); border: 2px solid var(--border-color); border-radius: var(--radius-lg); padding: var(--space-md); max-height: 400px; overflow-y: auto; }
+        .bus-floor { margin-bottom: var(--space-lg); }
+        .bus-floor:last-child { margin-bottom: 0; }
+        .floor-label { text-align: center; padding: var(--space-xs) var(--space-sm); background: linear-gradient(90deg, transparent, rgba(16,185,129,0.15), transparent); border-radius: var(--radius-sm); font-size: 0.7rem; color: var(--accent-primary); text-transform: uppercase; letter-spacing: 2px; margin-bottom: var(--space-sm); }
+        .bus-front { text-align: center; padding: var(--space-xs); background: linear-gradient(180deg, rgba(59,130,246,0.15), transparent); border-radius: var(--radius-sm); font-size: 0.65rem; color: var(--text-muted); margin-bottom: var(--space-xs); }
+        .seats-grid { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+        .seat-row { display: flex; gap: 4px; align-items: center; }
+        .seat { width: 32px; height: 32px; background: var(--bg-card); border: 2px solid var(--border-color); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 0.65rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+        .seat:hover:not(.occupied) { border-color: var(--accent-primary); background: rgba(16,185,129,0.15); transform: scale(1.1); }
+        .seat.selected { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--bg-primary); box-shadow: 0 0 10px rgba(16,185,129,0.5); }
+        .seat.occupied { background: rgba(239,68,68,0.2); border-color: var(--accent-error); color: var(--accent-error); cursor: not-allowed; opacity: 0.6; }
+        .aisle { width: 16px; }
+        .selected-seats-box { margin-top: var(--space-md); padding: var(--space-sm) var(--space-md); background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); border-radius: var(--radius-md); display: none; }
+        .selected-seats-box.show { display: block; }
+        .selected-seats-label { color: var(--text-secondary); font-size: 0.7rem; text-transform: uppercase; margin-bottom: var(--space-xs); }
+        .selected-seats-tags { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+        .seat-tag { background: var(--accent-primary); color: var(--bg-primary); padding: 2px 8px; border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; }
+
+        /* CLIENT */
+        .client-found { margin-top: var(--space-sm); padding: var(--space-sm) var(--space-md); background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); border-radius: var(--radius-md); display: none; }
+        .client-found.show { display: block; }
+        .client-found h4 { color: var(--accent-primary); font-size: 0.9rem; margin-bottom: 2px; }
+        .client-found p { color: var(--text-secondary); font-size: 0.8rem; }
+
+        /* SUMMARY */
+        .summary-card { position: sticky; top: 80px; }
+        .summary-row { display: flex; justify-content: space-between; padding: var(--space-xs) 0; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; }
+        .summary-row:last-child { border-bottom: none; }
+        .summary-label { color: var(--text-secondary); }
+        .summary-value { font-weight: 600; font-family: var(--font-mono); }
+        .summary-seats { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; max-width: 150px; }
+        .summary-seat { background: var(--accent-primary); color: var(--bg-primary); padding: 1px 6px; border-radius: 3px; font-size: 0.65rem; }
+        .summary-total { margin-top: var(--space-md); padding: var(--space-md); background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(59,130,246,0.1)); border-radius: var(--radius-md); border: 1px solid rgba(16,185,129,0.3); }
+        .summary-total .summary-row { border: none; padding: 0; }
+        .summary-total .summary-label { color: var(--text-primary); font-size: 0.95rem; font-weight: 600; }
+        .summary-total .summary-value { font-size: 1.5rem; color: var(--accent-primary); }
+
+        /* ALERTS */
+        .alert-container { position: fixed; top: 80px; right: var(--space-lg); z-index: 1000; display: flex; flex-direction: column; gap: var(--space-sm); }
+        .alert { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); display: flex; align-items: center; gap: var(--space-sm); animation: slideIn 0.3s ease; box-shadow: 0 10px 40px rgba(0,0,0,0.4); max-width: 340px; font-size: 0.85rem; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .alert-success { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .alert-error { background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; }
+        .alert-warning { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .alert-icon { font-size: 1.2rem; }
+        .alert-close { background: none; border: none; color: white; opacity: 0.7; cursor: pointer; font-size: 1.2rem; margin-left: auto; }
+
+        /* INVOICE MODAL */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 2000; padding: var(--space-lg); overflow-y: auto; }
+        .modal-overlay.show { display: flex; }
+        .invoice-modal { background: white; border-radius: var(--radius-lg); width: 100%; max-width: 360px; animation: modalIn 0.4s ease; }
+        @keyframes modalIn { from { transform: scale(0.9) translateY(30px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+        .invoice { padding: 18px; color: #000; font-family: Arial, sans-serif; font-size: 10px; }
+        .invoice-header { text-align: center; border-bottom: 2px dashed #000; padding-bottom: 10px; margin-bottom: 10px; }
+        .invoice-logo { font-size: 22px; margin-bottom: 4px; }
+        .invoice-company { font-size: 14px; font-weight: bold; margin-bottom: 2px; }
+        .invoice-subtitle { font-size: 8px; color: #666; }
+        .invoice-nit { font-size: 9px; margin-top: 4px; }
+        .invoice-title { text-align: center; font-size: 12px; font-weight: bold; background: #000; color: #fff; padding: 5px; margin: 10px 0; }
+        .invoice-number { text-align: center; font-family: var(--font-mono); font-size: 11px; font-weight: bold; color: #10b981; margin-bottom: 10px; }
+        .invoice-section { margin-bottom: 10px; }
+        .invoice-section-title { font-weight: bold; font-size: 9px; text-transform: uppercase; border-bottom: 1px solid #ccc; padding-bottom: 2px; margin-bottom: 5px; }
+        .invoice-row { display: flex; justify-content: space-between; padding: 2px 0; font-size: 9px; }
+        .invoice-row-label { color: #666; }
+        .invoice-row-value { font-weight: 600; text-align: right; max-width: 55%; }
+        .invoice-seats-tags { display: flex; flex-wrap: wrap; gap: 2px; justify-content: flex-end; }
+        .invoice-seat-tag { background: #10b981; color: white; padding: 1px 5px; border-radius: 3px; font-size: 8px; font-weight: bold; }
+        .invoice-total { background: #f0f0f0; padding: 8px; margin: 10px 0; border-radius: 5px; }
+        .invoice-total-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: bold; }
+        .invoice-total-amount { color: #10b981; }
+        .invoice-qr { text-align: center; padding: 10px 0; border-top: 2px dashed #000; margin-top: 10px; }
+        .invoice-qr-title { font-size: 8px; color: #666; margin-bottom: 8px; }
+        #invoiceQR { display: inline-block; }
+        .invoice-footer { text-align: center; padding-top: 10px; border-top: 1px solid #ccc; font-size: 8px; color: #666; }
+        .invoice-thanks { font-size: 10px; font-weight: bold; margin-bottom: 4px; color: #000; }
+        .invoice-dev { margin-top: 8px; font-size: 7px; color: #999; }
+        .modal-actions { display: flex; gap: var(--space-sm); padding: var(--space-md); background: var(--bg-card); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+        .modal-actions .btn { flex: 1; font-size: 0.85rem; }
+        .btn-print { background: var(--accent-secondary); color: white; }
+        .btn-confirm { background: var(--accent-primary); color: white; }
+        .btn-cancel { background: var(--bg-input); color: var(--text-primary); border: 2px solid var(--border-color); }
+
+        /* FOOTER */
+        .app-footer { text-align: center; padding: var(--space-lg); color: var(--text-muted); font-size: 0.75rem; border-top: 1px solid var(--border-color); }
+        .app-footer strong { color: var(--accent-primary); }
+
+        /* LOADING */
+        .loading-overlay { position: fixed; inset: 0; background: rgba(10,14,23,0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 3000; }
+        .loading-overlay.hide { display: none; }
+        .loader { width: 50px; height: 50px; border: 4px solid var(--border-color); border-top-color: var(--accent-primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { margin-top: var(--space-md); color: var(--text-secondary); }
+
+        @media print {
+            body * { visibility: hidden; }
+            .invoice, .invoice * { visibility: visible; }
+            .invoice { position: absolute; left: 0; top: 0; width: 80mm; padding: 6px; }
+            .modal-actions { display: none; }
+        }
+        @media (max-width: 768px) {
+            .main-container { padding: var(--space-md); }
+            .card { padding: var(--space-md); }
+            .form-row { grid-template-columns: 1fr; }
+            .seat { width: 28px; height: 28px; font-size: 0.6rem; }
+            .header-content { justify-content: center; }
+        }
+        .spinner { width: 18px; height: 18px; border: 2px solid transparent; border-top-color: currentColor; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    </style>
+</head>
+<body>
+    <!-- LOADING OVERLAY -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader"></div>
+        <p class="loading-text">Cargando sistema...</p>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-box">
+            <div class="login-logo">🚌</div>
+            <h1 class="login-title">FlotaExpress</h1>
+            <p class="login-subtitle">Sistema de Facturación POS</p>
+            <button class="login-btn" onclick="handleAuthClick()">
+                <img src="https://www.google.com/favicon.ico" alt="Google">
+                Iniciar sesión con Google
+            </button>
+            <p class="login-status" id="loginStatus">Haz clic para autenticarte</p>
+            <p class="login-dev">Elaborado por <strong style="color: var(--accent-primary);">GLEO</strong></p>
+        </div>
+    </div>
+
+    <!-- APP CONTAINER -->
+    <div class="app-container" id="appContainer">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">🚌</div>
+                    <div class="logo-text">
+                        <h1>FlotaExpress</h1>
+                        <span>Sistema POS</span>
+                    </div>
+                </div>
+                <div class="header-info">
+                    <div class="user-info">
+                        <img id="userPhoto" src="" alt="User">
+                        <span id="userName">Usuario</span>
+                    </div>
+                    <div class="status-badge">
+                        <div class="status-dot" id="apiStatus"></div>
+                        <span id="apiStatusText">Conectado</span>
+                    </div>
+                    <div class="datetime" id="datetime"></div>
+                    <button class="btn-logout" onclick="handleSignoutClick()">Salir</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="alert-container" id="alertContainer"></div>
+
+        <main class="main-container">
+            <div class="form-column">
+                <!-- VIAJES -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><div class="card-title-icon">📅</div>Seleccionar Viaje</div>
+                        <button class="btn btn-icon" onclick="loadViajes()" title="Recargar">🔄</button>
+                    </div>
+                    <div class="trip-list" id="tripList"><p style="color:var(--text-muted);text-align:center;padding:20px;">Cargando viajes...</p></div>
+                </div>
+
+                <!-- ASIENTOS -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title"><div class="card-title-icon">💺</div>Seleccionar Asientos</div>
+                        <span style="font-size:0.7rem;color:var(--text-muted);">Click múltiple</span>
+                    </div>
+                    <div class="seat-legend">
+                        <div class="legend-item"><div class="legend-dot available"></div><span>Disponible</span></div>
+                        <div class="legend-item"><div class="legend-dot selected"></div><span>Seleccionado</span></div>
+                        <div class="legend-item"><div class="legend-dot occupied"></div><span>Ocupado</span></div>
+                    </div>
+                    <div class="bus-container" id="busContainer"><p style="color:var(--text-muted);text-align:center;padding:30px;">Selecciona un viaje</p></div>
+                    <div class="selected-seats-box" id="selectedSeatsBox">
+                        <div class="selected-seats-label">Asientos seleccionados:</div>
+                        <div class="selected-seats-tags" id="selectedSeatsTags"></div>
+                    </div>
+                </div>
+
+                <!-- CLIENTE -->
+                <div class="card">
+                    <div class="card-header"><div class="card-title"><div class="card-title-icon">👤</div>Datos del Cliente</div></div>
+                    <div class="form-group">
+                        <label class="form-label">NIT / CI</label>
+                        <div class="input-group">
+                            <input type="text" class="form-input" id="nitInput" placeholder="Ingrese NIT o CI">
+                            <button class="btn btn-icon" onclick="searchCliente()">🔍</button>
+                        </div>
+                        <div class="client-found" id="clientFound"><h4 id="clientName">-</h4><p id="clientDetails">-</p></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Nombre del Pasajero</label>
+                        <input type="text" class="form-input" id="clientNameInput" placeholder="Nombre completo">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label class="form-label">Teléfono</label><input type="tel" class="form-input" id="clientPhoneInput" placeholder="Opcional"></div>
+                        <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="clientEmailInput" placeholder="Opcional"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RESUMEN -->
+            <div class="summary-column">
+                <div class="card summary-card">
+                    <div class="card-header"><div class="card-title"><div class="card-title-icon">🧾</div>Resumen</div></div>
+                    <div class="summary-content">
+                        <div class="summary-row"><span class="summary-label">Ruta</span><span class="summary-value" id="sumRoute">-</span></div>
+                        <div class="summary-row"><span class="summary-label">Fecha</span><span class="summary-value" id="sumDate">-</span></div>
+                        <div class="summary-row"><span class="summary-label">Hora</span><span class="summary-value" id="sumTime">-</span></div>
+                        <div class="summary-row"><span class="summary-label">Bus</span><span class="summary-value" id="sumBus">-</span></div>
+                        <div class="summary-row"><span class="summary-label">Conductor</span><span class="summary-value" id="sumConductor">-</span></div>
+                        <div class="summary-row"><span class="summary-label">Ayudante</span><span class="summary-value" id="sumAyudante">-</span></div>
+                        <div class="summary-row"><span class="summary-label">Asiento(s)</span><div class="summary-seats" id="sumSeats">-</div></div>
+                        <div class="summary-row"><span class="summary-label">Cantidad</span><span class="summary-value" id="sumQty">0</span></div>
+                        <div class="summary-row"><span class="summary-label">Precio Unit.</span><span class="summary-value" id="sumUnitPrice">Bs. 0</span></div>
+                        <div class="summary-row"><span class="summary-label">Cliente</span><span class="summary-value" id="sumClient">-</span></div>
+                        <div class="summary-total"><div class="summary-row"><span class="summary-label">TOTAL</span><span class="summary-value" id="sumTotal">Bs. 0</span></div></div>
+                    </div>
+                    <button class="btn btn-primary" id="btnFacturar" onclick="showInvoice()" disabled style="margin-top:var(--space-md);">💳 VER FACTURA</button>
+                    <button class="btn btn-secondary" onclick="clearForm()">🗑️ Limpiar</button>
+                </div>
+            </div>
+        </main>
+
+        <footer class="app-footer">FlotaExpress v2.0 | Elaborado por <strong>GLEO</strong> | © 2025</footer>
+    </div>
+
+    <!-- INVOICE MODAL -->
+    <div class="modal-overlay" id="invoiceModal">
+        <div class="invoice-modal">
+            <div class="invoice" id="invoicePrint">
+                <div class="invoice-header">
+                    <div class="invoice-logo">🚌</div>
+                    <div class="invoice-company" id="invCompany">FLOTA EXPRESS</div>
+                    <div class="invoice-subtitle" id="invAddress">Transporte Interdepartamental</div>
+                    <div class="invoice-nit">NIT: <span id="invNit">-</span></div>
+                </div>
+                <div class="invoice-title">BOLETO DE VIAJE</div>
+                <div class="invoice-number" id="invNumber">-</div>
+                <div class="invoice-section">
+                    <div class="invoice-section-title">📍 Viaje</div>
+                    <div class="invoice-row"><span class="invoice-row-label">Ruta:</span><span class="invoice-row-value" id="invRoute">-</span></div>
+                    <div class="invoice-row"><span class="invoice-row-label">Fecha:</span><span class="invoice-row-value" id="invDate">-</span></div>
+                    <div class="invoice-row"><span class="invoice-row-label">Hora:</span><span class="invoice-row-value" id="invTime">-</span></div>
+                    <div class="invoice-row"><span class="invoice-row-label">Bus:</span><span class="invoice-row-value" id="invBus">-</span></div>
+                </div>
+                <div class="invoice-section">
+                    <div class="invoice-section-title">👤 Tripulación</div>
+                    <div class="invoice-row"><span class="invoice-row-label">Conductor:</span><span class="invoice-row-value" id="invConductor">-</span></div>
+                    <div class="invoice-row"><span class="invoice-row-label">Ayudante:</span><span class="invoice-row-value" id="invAyudante">-</span></div>
+                </div>
+                <div class="invoice-section">
+                    <div class="invoice-section-title">🎫 Pasajes</div>
+                    <div class="invoice-row"><span class="invoice-row-label">Pasajero:</span><span class="invoice-row-value" id="invPassenger">-</span></div>
+                    <div class="invoice-row"><span class="invoice-row-label">NIT/CI:</span><span class="invoice-row-value" id="invClientNit">-</span></div>
+                    <div class="invoice-row"><span class="invoice-row-label">Asiento(s):</span><div class="invoice-seats-tags" id="invSeats">-</div></div>
+                    <div class="invoice-row"><span class="invoice-row-label">Cantidad:</span><span class="invoice-row-value" id="invQty">-</span></div>
+                    <div class="invoice-row"><span class="invoice-row-label">P. Unit.:</span><span class="invoice-row-value" id="invUnitPrice">-</span></div>
+                </div>
+                <div class="invoice-total"><div class="invoice-total-row"><span>TOTAL:</span><span class="invoice-total-amount" id="invTotal">Bs. 0</span></div></div>
+                <div class="invoice-qr"><div class="invoice-qr-title">Escanea para verificar</div><div id="invoiceQR"></div></div>
+                <div class="invoice-footer"><div class="invoice-thanks">¡Gracias por viajar con nosotros!</div><div>Conserve este boleto</div><div class="invoice-dev">Elaborado por GLEO</div></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closeInvoice()">✕ Cancelar</button>
+                <button class="btn btn-print" onclick="printInvoice()">🖨️ Imprimir</button>
+                <button class="btn btn-confirm" id="btnConfirm" onclick="confirmSale()">✓ Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIG FILE -->
+    <script src="config.js"></script>
+
+    <!-- GOOGLE API -->
+    <script async defer src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
+    <script async defer src="https://accounts.google.com/gsi/client" onload="gisLoaded()"></script>
+
+    <script>
+        // ══════════════════════════════════════════════════════════════════════════
+        // ESTADO DE LA APLICACIÓN
+        // ══════════════════════════════════════════════════════════════════════════
+        let tokenClient;
+        let gapiInited = false;
+        let gisInited = false;
+
+        const state = {
+            config: {},
+            buses: [],
+            rutas: [],
+            viajes: [],
+            ventas: [],
+            clientes: [],
+            selectedViaje: null,
+            selectedSeats: [],
+            occupiedSeats: [],
+            cliente: null,
+            invoiceNumber: null
+        };
+
+        // ══════════════════════════════════════════════════════════════════════════
+        // GOOGLE API INITIALIZATION
+        // ══════════════════════════════════════════════════════════════════════════
+        function gapiLoaded() {
+            gapi.load('client', initializeGapiClient);
+        }
+
+        async function initializeGapiClient() {
+            await gapi.client.init({
+                apiKey: CONFIG.API_KEY,
+                discoveryDocs: [CONFIG.DISCOVERY_DOC],
+            });
+            gapiInited = true;
+            maybeEnableButtons();
+        }
+
+        function gisLoaded() {
+            tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: CONFIG.CLIENT_ID,
+                scope: CONFIG.SCOPES,
+                callback: '',
+            });
+            gisInited = true;
+            maybeEnableButtons();
+        }
+
+        function maybeEnableButtons() {
+            if (gapiInited && gisInited) {
+                document.getElementById('loadingOverlay').classList.add('hide');
+            }
+        }
+
+        function handleAuthClick() {
+            document.getElementById('loginStatus').textContent = 'Autenticando...';
+            tokenClient.callback = async (resp) => {
+                if (resp.error !== undefined) {
+                    document.getElementById('loginStatus').textContent = 'Error: ' + resp.error;
+                    return;
+                }
+                await onSignIn();
+            };
+
+            if (gapi.client.getToken() === null) {
+                tokenClient.requestAccessToken({ prompt: 'consent' });
+            } else {
+                tokenClient.requestAccessToken({ prompt: '' });
+            }
+        }
+
+        async function onSignIn() {
+            try {
+                // Get user info
+                const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                    headers: { Authorization: `Bearer ${gapi.client.getToken().access_token}` }
+                }).then(r => r.json());
+
+                document.getElementById('userName').textContent = userInfo.name || userInfo.email;
+                document.getElementById('userPhoto').src = userInfo.picture || 'https://via.placeholder.com/28';
+
+                // Show app
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appContainer').classList.add('show');
+
+                // Load data
+                await loadAllData();
+                showAlert('success', '¡Bienvenido!', userInfo.name || 'Usuario');
+            } catch (e) {
+                console.error(e);
+                showAlert('error', 'Error', 'No se pudo iniciar sesión');
+            }
+        }
+
+        function handleSignoutClick() {
+            const token = gapi.client.getToken();
+            if (token !== null) {
+                google.accounts.oauth2.revoke(token.access_token);
+                gapi.client.setToken('');
+            }
+            document.getElementById('appContainer').classList.remove('show');
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('loginStatus').textContent = 'Sesión cerrada';
+        }
+
+        // ══════════════════════════════════════════════════════════════════════════
+        // GOOGLE SHEETS API FUNCTIONS
+        // ══════════════════════════════════════════════════════════════════════════
+        async function readSheet(sheetName) {
+            try {
+                const response = await gapi.client.sheets.spreadsheets.values.get({
+                    spreadsheetId: CONFIG.GOOGLE_SHEET_ID,
+                    range: sheetName,
+                });
+                const values = response.result.values || [];
+                if (values.length < 2) return [];
+                
+                const headers = values[0];
+                return values.slice(1).map(row => {
+                    const obj = {};
+                    headers.forEach((h, i) => obj[h] = row[i] || '');
+                    return obj;
+                });
+            } catch (e) {
+                console.error(`Error reading ${sheetName}:`, e);
+                return [];
+            }
+        }
+
+        async function appendRow(sheetName, values) {
+            try {
+                await gapi.client.sheets.spreadsheets.values.append({
+                    spreadsheetId: CONFIG.GOOGLE_SHEET_ID,
+                    range: sheetName,
+                    valueInputOption: 'USER_ENTERED',
+                    resource: { values: [values] }
+                });
+                return true;
+            } catch (e) {
+                console.error(`Error appending to ${sheetName}:`, e);
+                return false;
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════════════════════
+        // DATA LOADING
+        // ══════════════════════════════════════════════════════════════════════════
+        async function loadAllData() {
+            updateStatus(false, 'Cargando...');
+            try {
+                const [configData, buses, rutas, programacion, ventas, clientes] = await Promise.all([
+                    readSheet(CONFIG.SHEETS.CONFIG),
+                    readSheet(CONFIG.SHEETS.BUSES),
+                    readSheet(CONFIG.SHEETS.RUTAS),
+                    readSheet(CONFIG.SHEETS.PROGRAMACION),
+                    readSheet(CONFIG.SHEETS.VENTAS),
+                    readSheet(CONFIG.SHEETS.CLIENTES)
+                ]);
+
+                // Parse config
+                state.config = {};
+                configData.forEach(row => state.config[row.clave] = row.valor);
+                document.getElementById('invCompany').textContent = state.config.empresa || CONFIG.EMPRESA.nombre;
+                document.getElementById('invAddress').textContent = state.config.direccion || CONFIG.EMPRESA.direccion;
+                document.getElementById('invNit').textContent = state.config.nit || CONFIG.EMPRESA.nit;
+
+                state.buses = buses;
+                state.rutas = rutas;
+                state.ventas = ventas;
+                state.clientes = clientes;
+
+                // Build viajes with joined data
+                const today = new Date().toISOString().split('T')[0];
+                state.viajes = programacion
+                    .filter(p => p.fecha >= today && p.estado === 'ACTIVO')
+                    .map(p => {
+                        const ruta = rutas.find(r => r.id_ruta === p.id_ruta) || {};
+                        const bus = buses.find(b => b.id_bus === p.id_bus) || {};
+                        return {
+                            ...p,
+                            origen: ruta.origen || '-',
+                            destino: ruta.destino || '-',
+                            precio: parseFloat(ruta.precio) || 0,
+                            placa: bus.placa || '-',
+                            tipo: bus.tipo || '1_PISO',
+                            capacidad_piso: parseInt(bus.capacidad_piso) || 45
+                        };
+                    })
+                    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.hora_salida.localeCompare(b.hora_salida));
+
+                renderViajes();
+                updateStatus(true, 'Conectado');
+            } catch (e) {
+                console.error('Error loading data:', e);
+                updateStatus(false, 'Error');
+                showAlert('error', 'Error', 'No se pudieron cargar los datos');
+            }
+        }
+
+        async function loadViajes() {
+            showAlert('warning', 'Actualizando', 'Recargando datos...');
+            await loadAllData();
+            showAlert('success', 'Actualizado', `${state.viajes.length} viajes disponibles`);
+        }
+
+        // ══════════════════════════════════════════════════════════════════════════
+        // RENDER FUNCTIONS
+        // ══════════════════════════════════════════════════════════════════════════
+        function renderViajes() {
+            const container = document.getElementById('tripList');
+            if (state.viajes.length === 0) {
+                container.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px;">No hay viajes programados</p>';
+                return;
+            }
+            container.innerHTML = state.viajes.map(v => `
+                <div class="trip-card" data-id="${v.id_viaje}" onclick="selectViaje('${v.id_viaje}')">
+                    <div class="trip-route">
+                        <span>${v.origen}</span><span class="trip-arrow">→</span><span>${v.destino}</span>
+                    </div>
+                    <div class="trip-details">
+                        <span class="trip-detail">📅 ${formatDate(v.fecha)}</span>
+                        <span class="trip-detail">🕐 ${v.hora_salida}</span>
+                        <span class="trip-detail">🚌 ${v.placa}</span>
+                        <span class="trip-detail">${v.tipo === '2_PISOS' ? '🔼2P' : '▬1P'}</span>
+                        <span class="trip-price">${formatPrice(v.precio)}</span>
+                    </div>
+                    <div class="trip-crew">👤 ${v.conductor} | ${v.ayudante}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectViaje(id) {
+            document.querySelectorAll('.trip-card').forEach(c => c.classList.remove('selected'));
+            document.querySelector(`[data-id="${id}"]`)?.classList.add('selected');
+            
+            state.selectedViaje = state.viajes.find(v => v.id_viaje === id);
+            state.selectedSeats = [];
+            
+            // Get occupied seats for this trip
+            state.occupiedSeats = state.ventas
+                .filter(v => v.id_viaje === id && v.estado === 'ACTIVO')
+                .map(v => parseInt(v.asiento));
+
+            renderBusSeats();
+            updateSummary();
+        }
+
+        function renderBusSeats() {
+            const container = document.getElementById('busContainer');
+            const v = state.selectedViaje;
+            if (!v) {
+                container.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:30px;">Selecciona un viaje</p>';
+                return;
+            }
+
+            const is2Pisos = v.tipo === '2_PISOS';
+            const cap = v.capacidad_piso;
+            let html = '';
+
+            if (is2Pisos) {
+                html += `<div class="bus-floor"><div class="floor-label">🔼 Piso 2</div><div class="bus-front">Frente</div>${renderSeatsGrid(cap + 1, cap * 2)}</div>`;
+                html += `<div class="bus-floor"><div class="floor-label">▬ Piso 1</div><div class="bus-front">🚍 Conductor</div>${renderSeatsGrid(1, cap)}</div>`;
+            } else {
+                html = `<div class="bus-floor"><div class="bus-front">🚍 Conductor</div>${renderSeatsGrid(1, cap)}</div>`;
+            }
+            container.innerHTML = html;
+            updateSelectedSeatsDisplay();
+        }
+
+        function renderSeatsGrid(start, end) {
+            let html = '<div class="seats-grid">', n = start;
+            const rows = Math.ceil((end - start + 1) / 4);
+            for (let r = 0; r < rows; r++) {
+                html += '<div class="seat-row">';
+                for (let i = 0; i < 2; i++) if (n <= end) html += renderSeat(n++);
+                html += '<div class="aisle"></div>';
+                for (let i = 0; i < 2; i++) if (n <= end) html += renderSeat(n++);
+                html += '</div>';
+            }
+            return html + '</div>';
+        }
+
+        function renderSeat(n) {
+            const occ = state.occupiedSeats.includes(n);
+            const sel = state.selectedSeats.includes(n);
+            return `<div class="seat${occ ? ' occupied' : ''}${sel ? ' selected' : ''}" data-seat="${n}" onclick="toggleSeat(${n})">${n}</div>`;
+        }
+
+        function toggleSeat(n) {
+            if (state.occupiedSeats.includes(n)) {
+                showAlert('error', 'Ocupado', `Asiento ${n} no disponible`);
+                return;
+            }
+            const idx = state.selectedSeats.indexOf(n);
+            if (idx > -1) state.selectedSeats.splice(idx, 1);
+            else state.selectedSeats.push(n);
+            state.selectedSeats.sort((a, b) => a - b);
+
+            document.querySelectorAll('.seat').forEach(el => {
+                el.classList.toggle('selected', state.selectedSeats.includes(parseInt(el.dataset.seat)));
+            });
+            updateSelectedSeatsDisplay();
+            updateSummary();
+        }
+
+        function updateSelectedSeatsDisplay() {
+            const box = document.getElementById('selectedSeatsBox');
+            const tags = document.getElementById('selectedSeatsTags');
+            if (state.selectedSeats.length > 0) {
+                box.classList.add('show');
+                tags.innerHTML = state.selectedSeats.map(s => `<span class="seat-tag">${s}</span>`).join('');
+            } else {
+                box.classList.remove('show');
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════════════════════
+        // CLIENT SEARCH
+        // ══════════════════════════════════════════════════════════════════════════
+        async function searchCliente() {
+            const nit = document.getElementById('nitInput').value.trim();
+            if (!nit) { showAlert('warning', 'Atención', 'Ingrese NIT o CI'); return; }
+
+            const cliente = state.clientes.find(c => String(c.nit) === nit);
+            if (cliente) {
+                state.cliente = cliente;
+                document.getElementById('clientName').textContent = cliente.nombre;
+                document.getElementById('clientDetails').textContent = `Tel: ${cliente.telefono || '-'} | ${cliente.email || '-'}`;
+                document.getElementById('clientFound').classList.add('show');
+                document.getElementById('clientNameInput').value = cliente.nombre;
+                document.getElementById('clientPhoneInput').value = cliente.telefono || '';
+                document.getElementById('clientEmailInput').value = cliente.email || '';
+                showAlert('success', 'Encontrado', cliente.nombre);
+            } else {
+                state.cliente = null;
+                document.getElementById('clientFound').classList.remove('show');
+                showAlert('warning', 'Nuevo cliente', 'Complete los datos');
+            }
+            updateSummary();
+        }
+
+        // ══════════════════════════════════════════════════════════════════════════
+        // SUMMARY
+        // ══════════════════════════════════════════════════════════════════════════
+        function updateSummary() {
+            const v = state.selectedViaje;
+            const seats = state.selectedSeats;
+            const qty = seats.length;
+            const price = v ? v.precio : 0;
+            const total = qty * price;
+
+            document.getElementById('sumRoute').textContent = v ? `${v.origen} → ${v.destino}` : '-';
+            document.getElementById('sumDate').textContent = v ? formatDate(v.fecha) : '-';
+            document.getElementById('sumTime').textContent = v ? v.hora_salida : '-';
+            document.getElementById('sumBus').textContent = v ? `${v.placa} (${v.tipo === '2_PISOS' ? '2P' : '1P'})` : '-';
+            document.getElementById('sumConductor').textContent = v ? v.conductor : '-';
+            document.getElementById('sumAyudante').textContent = v ? v.ayudante : '-';
+            document.getElementById('sumSeats').innerHTML = seats.length > 0 
+                ? seats.map(s => `<span class="summary-seat">${s}</span>`).join('') : '-';
+            document.getElementById('sumQty').textContent = qty;
+            document.getElementById('sumUnitPrice').textContent = formatPrice(price);
+            document.getElementById('sumClient').textContent = state.cliente?.nombre || document.getElementById('clientNameInput').value || '-';
+            document.getElementById('sumTotal').textContent = formatPrice(total);
+
+            document.getElementById('btnFacturar').disabled = !(v && qty > 0 && document.getElementById('nitInput').value.trim());
+        }
+
+        ['nitInput', 'clientNameInput'].forEach(id => 
+            document.getElementById(id).addEventListener('input', updateSummary));
+
+        // ══════════════════════════════════════════════════════════════════════════
+        // INVOICE
+        // ══════════════════════════════════════════════════════════════════════════
+        function generateInvoiceNumber() {
+            const now = new Date();
+            return `BOL-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${String(Math.floor(Math.random()*10000)).padStart(4,'0')}`;
+        }
+
+        function showInvoice() {
+            const v = state.selectedViaje;
+            const seats = state.selectedSeats;
+            const qty = seats.length;
+            const total = qty * v.precio;
+            const clientName = state.cliente?.nombre || document.getElementById('clientNameInput').value;
+            const clientNit = document.getElementById('nitInput').value;
+
+            state.invoiceNumber = generateInvoiceNumber();
+
+            document.getElementById('invNumber').textContent = state.invoiceNumber;
+            document.getElementById('invRoute').textContent = `${v.origen} → ${v.destino}`;
+            document.getElementById('invDate').textContent = formatDateShort(v.fecha);
+            document.getElementById('invTime').textContent = v.hora_salida;
+            document.getElementById('invBus').textContent = `${v.placa} (${v.tipo === '2_PISOS' ? '2 Pisos' : '1 Piso'})`;
+            document.getElementById('invConductor').textContent = v.conductor;
+            document.getElementById('invAyudante').textContent = v.ayudante;
+            document.getElementById('invPassenger').textContent = clientName;
+            document.getElementById('invClientNit').textContent = clientNit;
+            document.getElementById('invSeats').innerHTML = seats.map(s => `<span class="invoice-seat-tag">${s}</span>`).join('');
+            document.getElementById('invQty').textContent = qty;
+            document.getElementById('invUnitPrice').textContent = formatPrice(v.precio);
+            document.getElementById('invTotal').textContent = formatPrice(total);
+
+            // QR Code
+            const qrDiv = document.getElementById('invoiceQR');
+            qrDiv.innerHTML = '';
+            new QRCode(qrDiv, {
+                text: JSON.stringify({ boleto: state.invoiceNumber, ruta: `${v.origen}-${v.destino}`, fecha: v.fecha, hora: v.hora_salida, asientos: seats.join(','), pasajero: clientName, total }),
+                width: 90, height: 90
+            });
+
+            document.getElementById('invoiceModal').classList.add('show');
+        }
+
+        function closeInvoice() { document.getElementById('invoiceModal').classList.remove('show'); }
+        function printInvoice() { window.print(); }
+
+        async function confirmSale() {
+            const btn = document.getElementById('btnConfirm');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Guardando...';
+
+            try {
+                const v = state.selectedViaje;
+                const nit = document.getElementById('nitInput').value;
+                const nombre = state.cliente?.nombre || document.getElementById('clientNameInput').value;
+                const telefono = document.getElementById('clientPhoneInput').value;
+                const email = document.getElementById('clientEmailInput').value;
+                const now = new Date().toISOString();
+
+                // Save client if new
+                if (!state.cliente && nombre) {
+                    await appendRow(CONFIG.SHEETS.CLIENTES, [nit, nombre, telefono, email, '']);
+                }
+
+                // Save each seat as a sale
+                for (const seat of state.selectedSeats) {
+                    const boleto = generateInvoiceNumber();
+                    await appendRow(CONFIG.SHEETS.VENTAS, [boleto, v.id_viaje, nit, seat, now, v.precio, 'ACTIVO']);
+                }
+
+                showAlert('success', '¡Venta registrada!', `${state.selectedSeats.length} boleto(s) generados`);
+                closeInvoice();
+                clearForm();
+                await loadAllData();
+            } catch (e) {
+                console.error(e);
+                showAlert('error', 'Error', 'No se pudo guardar la venta');
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '✓ Confirmar';
+        }
+
+        function clearForm() {
+            state.selectedViaje = null;
+            state.selectedSeats = [];
+            state.occupiedSeats = [];
+            state.cliente = null;
+
+            document.getElementById('nitInput').value = '';
+            document.getElementById('clientNameInput').value = '';
+            document.getElementById('clientPhoneInput').value = '';
+            document.getElementById('clientEmailInput').value = '';
+            document.getElementById('clientFound').classList.remove('show');
+            document.querySelectorAll('.trip-card').forEach(c => c.classList.remove('selected'));
+            document.getElementById('busContainer').innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:30px;">Selecciona un viaje</p>';
+            document.getElementById('selectedSeatsBox').classList.remove('show');
+            updateSummary();
+        }
+
+        // ══════════════════════════════════════════════════════════════════════════
+        // UTILITIES
+        // ══════════════════════════════════════════════════════════════════════════
+        function formatPrice(n) { return `Bs. ${Number(n).toFixed(2)}`; }
+        function formatDate(d) { return new Date(d + 'T00:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }); }
+        function formatDateShort(d) { return new Date(d + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+
+        function updateStatus(online, text) {
+            document.getElementById('apiStatus').classList.toggle('offline', !online);
+            document.getElementById('apiStatusText').textContent = text;
+        }
+
+        function showAlert(type, title, msg) {
+            const c = document.getElementById('alertContainer');
+            const a = document.createElement('div');
+            a.className = `alert alert-${type}`;
+            a.innerHTML = `<span class="alert-icon">${{success:'✓',error:'✕',warning:'⚠'}[type]}</span><span><strong>${title}</strong> ${msg}</span><button class="alert-close" onclick="this.parentElement.remove()">×</button>`;
+            c.appendChild(a);
+            setTimeout(() => a.remove(), 3500);
+        }
+
+        function updateDateTime() {
+            document.getElementById('datetime').textContent = new Date().toLocaleDateString('es-ES', {
+                weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+            });
+        }
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+    </script>
+</body>
+</html>
